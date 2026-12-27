@@ -11,6 +11,32 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.5-flash"
+    gemini_timeout_seconds: float = 30.0
+
+    groq_api_key: str = ""
+    groq_model: str = "openai/gpt-oss-20b"
+    groq_timeout_seconds: float = 30.0
+
+    openrouter_api_key: str = ""
+    openrouter_model: str = "openrouter/free"
+    openrouter_timeout_seconds: float = 30.0
+
+    # Embeddings & Chunking (Day 4)
+    embedding_provider: str = "gemini"  # "gemini" or "local" (no API key)
+    embedding_model: str = "gemini-embedding-001"
+    local_embedding_model: str = "BAAI/bge-base-en-v1.5"
+    embedding_dimensions: int = 768
+    embedding_timeout_seconds: float = 30.0
+    chunk_size_tokens: int = 800
+    chunk_overlap_tokens: int = 120
+    # Auth & Security (Day 7)
+    auth_secret_key: str = "change-me-in-production-webmind-dev-secret"
+    auth_token_expire_hours: int = 24
+    auth_required: bool = False
+    ai_rate_limit_per_minute: int = 30
+
+    # Auth (Future Milestone)
     supabase_url: str = ""
     supabase_anon_key: str = ""
 

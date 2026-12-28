@@ -93,14 +93,27 @@ def get_optional_user(
     request: Request,
     db: Session = Depends(_safe_get_db),
 ) -> User | None:
-    """Return the authenticated User if a Bearer token is supplied.
+    """Return the authenticated User from Bearer token or HttpOnly session cookie.
 
     Raises 401 if a supplied token is invalid/expired, or if AUTH_REQUIRED=true
-    and no token is provided.
+    and no token/cookie is provided.
     """
     settings = get_settings()
     auth_header = request.headers.get("Authorization", "")
-    if not auth_header:
+    cookie_token = request.cookies.get("webmind_session", "").strip()
+
+    token = ""
+    if auth_header:
+        if not auth_header.lower().startswith("bearer "):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid Authorization header format.",
+            )
+        token = auth_header[7:].strip()
+    elif cookie_token:
+        token = cookie_token
+
+    if not token:
         if settings.auth_required:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -108,13 +121,6 @@ def get_optional_user(
             )
         return None
 
-    if not auth_header.lower().startswith("bearer "):
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid Authorization header format.",
-        )
-
-    token = auth_header[7:].strip()
     payload = decode_access_token(token)
     try:
         user_id = int(str(payload["sub"]))

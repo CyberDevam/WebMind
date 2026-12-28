@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.models.user import User
 from app.routers.sources import _safe_get_db
 from app.schemas.auth import AuthTokenResponse, UserLogin, UserRegister, UserResponse
@@ -14,9 +15,29 @@ from app.services.auth import (
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
+SESSION_COOKIE_NAME = "webmind_session"
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
+    settings = get_settings()
+    is_prod = settings.app_env.lower() == "production"
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=token,
+        max_age=settings.auth_token_expire_hours * 3600,
+        httponly=True,
+        samesite="none" if is_prod else "lax",
+        secure=is_prod,
+        path="/",
+    )
+
 
 @router.post("/register", response_model=AuthTokenResponse, status_code=status.HTTP_201_CREATED)
-def register(payload: UserRegister, db: Session = Depends(_safe_get_db)) -> AuthTokenResponse:
+def register(
+    payload: UserRegister,
+    response: Response,
+    db: Session = Depends(_safe_get_db),
+) -> AuthTokenResponse:
     email = payload.email.strip().lower()
     existing = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if existing is not None:
@@ -34,6 +55,7 @@ def register(payload: UserRegister, db: Session = Depends(_safe_get_db)) -> Auth
     db.commit()
     db.refresh(user)
     token = create_access_token(user.id, user.email)
+    _set_session_cookie(response, token)
     return AuthTokenResponse(
         access_token=token,
         user=UserResponse.model_validate(user),
@@ -41,7 +63,11 @@ def register(payload: UserRegister, db: Session = Depends(_safe_get_db)) -> Auth
 
 
 @router.post("/login", response_model=AuthTokenResponse)
-def login(payload: UserLogin, db: Session = Depends(_safe_get_db)) -> AuthTokenResponse:
+def login(
+    payload: UserLogin,
+    response: Response,
+    db: Session = Depends(_safe_get_db),
+) -> AuthTokenResponse:
     email = payload.email.strip().lower()
     user = db.execute(select(User).where(User.email == email)).scalar_one_or_none()
     if user is None or not verify_password(payload.password, user.password_hash):
@@ -50,10 +76,16 @@ def login(payload: UserLogin, db: Session = Depends(_safe_get_db)) -> AuthTokenR
             detail="Invalid email or password.",
         )
     token = create_access_token(user.id, user.email)
+    _set_session_cookie(response, token)
     return AuthTokenResponse(
         access_token=token,
         user=UserResponse.model_validate(user),
     )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(response: Response) -> None:
+    response.delete_cookie(key=SESSION_COOKIE_NAME, path="/")
 
 
 @router.get("/me", response_model=UserResponse)

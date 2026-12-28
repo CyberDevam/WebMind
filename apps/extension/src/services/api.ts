@@ -1,4 +1,6 @@
 import type {
+  AuthTokenResponse,
+  AuthUser,
   ChatMessage,
   ChatResult,
   ExplainResult,
@@ -8,15 +10,78 @@ import type {
   SummaryResult,
 } from '../types'
 
-const API_BASE_URL =
+export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8000'
 
-async function postJson<T>(path: string, payload: unknown): Promise<T> {
+const TOKEN_STORAGE_KEY = 'webmind_auth_token'
+
+export async function getStoredToken(): Promise<string | null> {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      const result = await chrome.storage.local.get(TOKEN_STORAGE_KEY)
+      const val = result[TOKEN_STORAGE_KEY]
+      return typeof val === 'string' && val.length > 0 ? val : null
+    }
+  } catch {
+    // Fallback to localStorage outside extension context.
+  }
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export async function setStoredToken(token: string | null): Promise<void> {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+      if (token) {
+        await chrome.storage.local.set({ [TOKEN_STORAGE_KEY]: token })
+      } else {
+        await chrome.storage.local.remove(TOKEN_STORAGE_KEY)
+      }
+      return
+    }
+  } catch {
+    // Fallback below.
+  }
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token)
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore restricted storage.
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const token = await getStoredToken()
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+  return headers
+}
+
+async function postJson<T>(
+  path: string,
+  payload: unknown,
+  options?: { skipAuthRedirect?: boolean },
+): Promise<T> {
   let response: Response
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: await authHeaders(),
       body: JSON.stringify(payload),
     })
   } catch {
@@ -31,6 +96,10 @@ async function postJson<T>(path: string, payload: unknown): Promise<T> {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && !options?.skipAuthRedirect) {
+      await setStoredToken(null)
+      unauthorizedHandler?.()
+    }
     const detail =
       typeof body?.detail === 'string'
         ? body.detail
@@ -39,6 +108,62 @@ async function postJson<T>(path: string, payload: unknown): Promise<T> {
   }
 
   return body as T
+}
+
+export async function registerUser(payload: {
+  full_name: string
+  email: string
+  password: string
+}): Promise<AuthTokenResponse> {
+  return postJson<AuthTokenResponse>('/api/v1/auth/register', payload, {
+    skipAuthRedirect: true,
+  })
+}
+
+export async function loginUser(payload: {
+  email: string
+  password: string
+}): Promise<AuthTokenResponse> {
+  return postJson<AuthTokenResponse>('/api/v1/auth/login', payload, {
+    skipAuthRedirect: true,
+  })
+}
+
+export async function logoutUser(): Promise<void> {
+  try {
+    await fetch(`${API_BASE_URL}/api/v1/auth/logout`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: await authHeaders(),
+    })
+  } catch {
+    // Best-effort server cookie clear.
+  }
+}
+
+export async function fetchMe(): Promise<AuthUser> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/v1/auth/me`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: await authHeaders(),
+    })
+  } catch {
+    throw new Error(`Backend unavailable at ${API_BASE_URL}. Make sure FastAPI is running.`)
+  }
+
+  if (response.status === 401) {
+    const err = new Error('Session expired or invalid.')
+    ;(err as Error & { status?: number }).status = 401
+    throw err
+  }
+
+  if (!response.ok) {
+    throw new Error(`Unable to verify session (HTTP ${response.status}).`)
+  }
+
+  return (await response.json()) as AuthUser
 }
 
 export async function summarizeSource(sourceId: number): Promise<SummaryResult> {
@@ -75,7 +200,8 @@ export async function saveSource(payload: SaveSourcePayload): Promise<SaveSource
   try {
     response = await fetch(`${API_BASE_URL}/api/v1/sources`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: await authHeaders(),
       body: JSON.stringify(payload),
     })
   } catch {
@@ -87,6 +213,12 @@ export async function saveSource(payload: SaveSourcePayload): Promise<SaveSource
     body = (await response.json()) as Record<string, unknown>
   } catch {
     body = null
+  }
+
+  if (response.status === 401) {
+    await setStoredToken(null)
+    unauthorizedHandler?.()
+    throw new Error('Authentication required. Please sign in again.')
   }
 
   if (response.status === 201) {

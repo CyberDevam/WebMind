@@ -1,4 +1,6 @@
 import type {
+  AuthTokenResponse,
+  AuthUser,
   Collection,
   CollectionDetail,
   HealthResponse,
@@ -11,15 +13,57 @@ import type {
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8000'
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const TOKEN_STORAGE_KEY = 'webmind_auth_token'
+
+export function getStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_STORAGE_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token)
+    } else {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore storage errors in restricted browsing contexts.
+  }
+}
+
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
+async function request<T>(path: string, init?: RequestInit, skipAuthRedirect = false): Promise<T> {
+  const token = getStoredToken()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...((init?.headers as Record<string, string> | undefined) || {}),
+  }
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
+  }
+
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
+    credentials: 'include',
+    headers,
   })
   if (response.status === 204) return undefined as T
 
   const body = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 401 && !skipAuthRedirect) {
+      setStoredToken(null)
+      unauthorizedHandler?.()
+    }
     const detail =
       typeof body?.detail === 'string'
         ? body.detail
@@ -32,7 +76,32 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
-  getHealth: () => request<HealthResponse>('/api/health'),
+  getHealth: () => request<HealthResponse>('/api/health', undefined, true),
+
+  // Authentication
+  register: (payload: { full_name: string; email: string; password: string }) =>
+    request<AuthTokenResponse>(
+      '/api/v1/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true,
+    ),
+
+  login: (payload: { email: string; password: string }) =>
+    request<AuthTokenResponse>(
+      '/api/v1/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      },
+      true,
+    ),
+
+  logout: () => request<void>('/api/v1/auth/logout', { method: 'POST' }, true),
+
+  me: () => request<AuthUser>('/api/v1/auth/me', undefined, true),
 
   listSources: () => request<Source[]>('/api/v1/sources'),
   getSource: (id: number) => request<Source>(`/api/v1/sources/${id}`),

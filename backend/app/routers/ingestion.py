@@ -14,8 +14,8 @@ from app.services.embeddings import (
     EmbeddingRateLimitError,
     EmbeddingService,
     EmbeddingTimeoutError,
-    get_embedding_service,
 )
+from app.services.embeddings.embedding_service import get_user_embedding_service
 from app.services.ingestion import ingest_source
 
 router = APIRouter(prefix="/api/v1/ingestion", tags=["ingestion"])
@@ -48,7 +48,7 @@ def run_ingestion(
     source_id: int,
     force: bool = Query(default=False, description="Force reprocessing even if unchanged."),
     db: Session = Depends(_safe_get_db),
-    embedding_service: EmbeddingService = Depends(get_embedding_service),
+    embedding_service: EmbeddingService = Depends(get_user_embedding_service),
     current_user: User = Depends(require_user),
 ) -> IngestionResponse:
     """Clean, chunk, embed, and store vectors for a saved source."""

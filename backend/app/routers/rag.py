@@ -18,7 +18,8 @@ from app.services.ai import AIProviderError, AIService
 from app.services.ai.user_ai_service import get_user_ai_service
 from app.services.rate_limit import check_ai_rate_limit
 from app.services.auth import require_user
-from app.services.embeddings import EmbeddingError, EmbeddingService, get_embedding_service
+from app.services.embeddings import EmbeddingError, EmbeddingService
+from app.services.embeddings.embedding_service import get_user_embedding_service
 from app.services.rag import RAGService
 from app.services.retrieval import RetrievalService
 
@@ -39,7 +40,7 @@ def _resolve_owned_source_ids(
 def semantic_search(
     payload: RAGSearchRequest,
     db: Session = Depends(_safe_get_db),
-    embedding_service: EmbeddingService = Depends(get_embedding_service),
+    embedding_service: EmbeddingService = Depends(get_user_embedding_service),
     current_user: User = Depends(require_user),
 ) -> RAGSearchResponse:
     """Return top-k semantically similar chunks across the authenticated user's sources."""
@@ -87,7 +88,7 @@ def semantic_search(
 def rag_ask(
     payload: RAGAskRequest,
     db: Session = Depends(_safe_get_db),
-    embedding_service: EmbeddingService = Depends(get_embedding_service),
+    embedding_service: EmbeddingService = Depends(get_user_embedding_service),
     ai_service: AIService = Depends(get_user_ai_service),
     current_user: User = Depends(require_user),
 ) -> RAGAskResponse:

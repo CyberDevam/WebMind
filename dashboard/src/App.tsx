@@ -9,6 +9,7 @@ import { useAuth } from './context/AuthContext'
 import { AssistantPage } from './pages/AssistantPage'
 import { AuthPage } from './pages/AuthPage'
 import { CollectionsPage } from './pages/CollectionsPage'
+import { ExtensionPage } from './pages/ExtensionPage'
 import { LibraryPage } from './pages/LibraryPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OverviewPage } from './pages/OverviewPage'
@@ -33,6 +34,7 @@ const PAGE_PATHS: Record<Page, string> = {
   collections: '/collections',
   search: '/search',
   assistant: '/assistant',
+  extension: '/extension',
   settings: '/settings',
 }
 
@@ -43,6 +45,7 @@ function pathToPage(pathname: string): Page | 'not_found' {
   if (pathname === '/collections' || /^\/collections\/\d+$/.test(pathname)) return 'collections'
   if (pathname === '/search') return 'search'
   if (pathname === '/assistant') return 'assistant'
+  if (pathname === '/extension') return 'extension'
   if (pathname === '/settings' || pathname.startsWith('/settings/')) return 'settings'
   return 'not_found'
 }
@@ -573,6 +576,8 @@ export default function App() {
               onOpenSource={(id) => void openSourceDetail(id)}
             />
           )}
+
+          {page === 'extension' && <ExtensionPage />}
 
           {page === 'settings' && (
             <SettingsPage

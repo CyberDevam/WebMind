@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Download,
   FolderKanban,
   LayoutDashboard,
   PanelLeftClose,
@@ -10,7 +11,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-export type Page = 'overview' | 'library' | 'detail' | 'collections' | 'search' | 'assistant' | 'settings'
+export type Page = 'overview' | 'library' | 'detail' | 'collections' | 'search' | 'assistant' | 'extension' | 'settings'
 
 interface SidebarProps {
   page: Page
@@ -158,6 +159,16 @@ export function Sidebar({
             <PanelLeftOpen className="h-4 w-4" />
           </button>
         )}
+        <button
+          onClick={() => onNavigate('extension')}
+          title="Download Chrome Extension"
+          className={`flex w-full items-center gap-2 rounded-xl border border-[#171717] bg-[#D7FF75] px-2.5 py-2 text-xs font-semibold text-[#171717] transition hover:bg-[#c8f55e] ${
+            collapsed ? 'justify-center' : 'justify-center'
+          }`}
+        >
+          <Download className="h-3.5 w-3.5 shrink-0" />
+          {!collapsed && <span>Get Extension</span>}
+        </button>
         <button
           onClick={onRefresh}
           title="Refresh workspace data"

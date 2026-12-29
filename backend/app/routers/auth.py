@@ -58,6 +58,7 @@ def register(
     _set_session_cookie(response, token)
     return AuthTokenResponse(
         access_token=token,
+        expires_in=get_settings().auth_token_expire_hours * 3600,
         user=UserResponse.model_validate(user),
     )
 
@@ -79,7 +80,22 @@ def login(
     _set_session_cookie(response, token)
     return AuthTokenResponse(
         access_token=token,
+        expires_in=get_settings().auth_token_expire_hours * 3600,
         user=UserResponse.model_validate(user),
+    )
+
+
+@router.post("/refresh", response_model=AuthTokenResponse)
+def refresh_session(
+    response: Response,
+    current_user: User = Depends(require_user),
+) -> AuthTokenResponse:
+    token = create_access_token(current_user.id, current_user.email)
+    _set_session_cookie(response, token)
+    return AuthTokenResponse(
+        access_token=token,
+        expires_in=get_settings().auth_token_expire_hours * 3600,
+        user=UserResponse.model_validate(current_user),
     )
 
 

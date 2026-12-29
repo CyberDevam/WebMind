@@ -21,8 +21,11 @@ import {
   chatWithSource,
   explainSelectedText,
   fetchMe,
+  getSessionMeta,
+  getStoredToken,
   logoutUser,
   saveSource,
+  setSessionMeta,
   setStoredToken,
   setUnauthorizedHandler,
   summarizeSource,
@@ -138,15 +141,46 @@ export default function App() {
   }
 
   const verifySession = async () => {
-    setAuthChecking(true)
     setAuthError(null)
     try {
+      const [token, meta] = await Promise.all([getStoredToken(), getSessionMeta()])
+      if (!token) {
+        await setSessionMeta(null)
+        setUser(null)
+        setAuthChecking(false)
+        return
+      }
+
+      // Fast path: immediately hydrate UI from cached non-sensitive metadata
+      if (meta && meta.expiresAt > Date.now()) {
+        setUser(meta.user)
+        setAuthChecking(false)
+        // Non-blocking background verification against backend
+        void fetchMe()
+          .then(async (fresh) => {
+            setUser(fresh)
+            await setSessionMeta({ user: fresh, expiresAt: meta.expiresAt })
+          })
+          .catch(async (err) => {
+            const status = (err as Error & { status?: number })?.status
+            if (status === 401) {
+              await setStoredToken(null)
+              await setSessionMeta(null)
+              setUser(null)
+            }
+          })
+        return
+      }
+
+      setAuthChecking(true)
       const me = await fetchMe()
       setUser(me)
+      await setSessionMeta({ user: me, expiresAt: Date.now() + 86400 * 1000 })
     } catch (err) {
       const status = (err as Error & { status?: number })?.status
       if (status === 401) {
         await setStoredToken(null)
+        await setSessionMeta(null)
         setUser(null)
       } else {
         setAuthError(err instanceof Error ? err.message : 'Unable to reach authentication server.')

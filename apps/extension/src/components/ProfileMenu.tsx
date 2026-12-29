@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { LogOut } from 'lucide-react'
+import { LogOut, LayoutDashboard } from 'lucide-react'
 import type { AuthUser } from '../types'
 
 interface ProfileMenuProps {
@@ -14,6 +14,8 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
   const displayName = user.full_name?.trim() || user.email.split('@')[0]
   const initial = displayName.charAt(0).toUpperCase()
 
+  const dashboardUrl = import.meta.env.VITE_API_DASHBOARD_URL
+
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
@@ -21,8 +23,10 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen(false)
     }
+
     document.addEventListener('mousedown', onOutside)
     document.addEventListener('keydown', onKey)
+
     return () => {
       document.removeEventListener('mousedown', onOutside)
       document.removeEventListener('keydown', onKey)
@@ -49,12 +53,39 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
           <p className="text-[9px] font-bold uppercase tracking-[0.1em] text-[#7E7E8A]">
             WebMind Account
           </p>
-          <p className="mt-1.5 truncate text-xs font-bold text-[#F5F5F2]">{displayName}</p>
-          <p className="truncate text-[10px] text-[#A2A2AA]">{user.email}</p>
+
+          <p className="mt-1.5 truncate text-xs font-bold text-[#F5F5F2]">
+            {displayName}
+          </p>
+
+          <p className="truncate text-[10px] text-[#A2A2AA]">
+            {user.email}
+          </p>
+
           <div className="mt-2 flex items-center gap-1.5 border-y border-[#33333B] py-1.5 text-[10px] text-[#D7FF75]">
             <span className="h-1.5 w-1.5 rounded-full bg-[#D7FF75]" />
             Authenticated
           </div>
+
+          {/* Dashboard Button */}
+          <button
+            type="button"
+            onClick={() => {
+              if (!dashboardUrl) {
+                console.error('VITE_API_DASHBOARD_URL is not configured')
+                return
+              }
+
+              window.open(dashboardUrl, '_blank', 'noopener,noreferrer')
+              setOpen(false)
+            }}
+            disabled={!dashboardUrl}
+            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-[#7965F5]/40 bg-[#7965F5]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#F5F5F2] transition hover:bg-[#7965F5]/20 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <LayoutDashboard className="h-3 w-3" />
+            Dashboard
+          </button>
+          {/* Sign Out Button */}
           <button
             type="button"
             onClick={() => {

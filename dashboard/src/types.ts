@@ -88,7 +88,30 @@ export interface AuthUser {
 export interface AuthTokenResponse {
   access_token: string
   token_type: string
+  expires_in?: number
   user: AuthUser
+}
+
+export interface AIProviderConfig {
+  id: number
+  provider: 'gemini' | 'groq' | 'openrouter' | 'custom'
+  label: string
+  model: string
+  base_url: string | null
+  key_hint: string
+  is_active: boolean
+  last_test_status: string | null
+  last_test_error: string | null
+  last_tested_at: string | null
+  created_at: string
+  updated_at: string
+}
+
+export interface AIProviderTestResult {
+  provider_id: number
+  status: 'ok' | 'error'
+  message: string
+  latency_ms: number | null
 }
 
 export interface ChatMessage {

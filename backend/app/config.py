@@ -33,7 +33,8 @@ class Settings(BaseSettings):
     # Auth & Security (Day 7)
     auth_secret_key: str = "change-me-in-production-webmind-dev-secret"
     auth_token_expire_hours: int = 24
-    auth_required: bool = False
+    auth_required: bool = True
+    byok_encryption_key: str = ""
     ai_rate_limit_per_minute: int = 30
 
     # Auth (Future Milestone)

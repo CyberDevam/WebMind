@@ -1,4 +1,5 @@
 import { Database, Globe, RefreshCw, Server } from 'lucide-react'
+import { AIProvidersSection } from '../components/AIProvidersSection'
 import { Button, StatusBadge } from '../components/ui'
 import type { HealthResponse } from '../types'
 
@@ -82,6 +83,10 @@ export function SettingsPage({ apiBaseUrl, health, loading, onRefresh }: Setting
           Last checked: {new Date(health.timestamp).toLocaleString()}
         </p>
       )}
+
+      <div className="border-t border-[#E4E4DE] pt-6">
+        <AIProvidersSection />
+      </div>
     </div>
   )
 }

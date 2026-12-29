@@ -45,7 +45,7 @@ export function Sidebar({
   return (
     <aside
       className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#E4E4DE] bg-[#FBFBF9] transition-all duration-200 md:flex ${
-        collapsed ? 'w-[68px]' : 'w-[244px]'
+        collapsed ? 'w-[68px]' : 'w-[260px]'
       }`}
     >
       {/* Brand Header */}

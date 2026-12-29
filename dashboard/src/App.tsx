@@ -1,25 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Loader2 } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { CommandPalette } from './components/CommandPalette'
 import { ProfileMenu } from './components/ProfileMenu'
 import { MobileNav, Sidebar, type Page } from './components/Sidebar'
 import { ErrorBanner, Toast } from './components/ui'
+import { useAuth } from './context/AuthContext'
 import { AssistantPage } from './pages/AssistantPage'
 import { AuthPage } from './pages/AuthPage'
 import { CollectionsPage } from './pages/CollectionsPage'
 import { LibraryPage } from './pages/LibraryPage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { SearchPage } from './pages/SearchPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { SourceDetailPage } from './pages/SourceDetailPage'
-import {
-  API_BASE_URL,
-  api,
-  setStoredToken,
-  setUnauthorizedHandler,
-} from './services/api'
+import { API_BASE_URL, api } from './services/api'
 import type {
-  AuthUser,
   ChatMessage,
   Collection,
   CollectionDetail,
@@ -29,10 +26,36 @@ import type {
   SummaryResult,
 } from './types'
 
+const PAGE_PATHS: Record<Page, string> = {
+  overview: '/overview',
+  library: '/library',
+  detail: '/library',
+  collections: '/collections',
+  search: '/search',
+  assistant: '/assistant',
+  settings: '/settings',
+}
+
+function pathToPage(pathname: string): Page | 'not_found' {
+  if (pathname === '/' || pathname === '/overview' || pathname === '/login') return 'overview'
+  if (pathname === '/library') return 'library'
+  if (/^\/library\/\d+$/.test(pathname)) return 'detail'
+  if (pathname === '/collections' || /^\/collections\/\d+$/.test(pathname)) return 'collections'
+  if (pathname === '/search') return 'search'
+  if (pathname === '/assistant') return 'assistant'
+  if (pathname === '/settings' || pathname.startsWith('/settings/')) return 'settings'
+  return 'not_found'
+}
+
 export default function App() {
-  const [authChecking, setAuthChecking] = useState(true)
-  const [user, setUser] = useState<AuthUser | null>(null)
-  const [page, setPage] = useState<Page>('overview')
+  const { status: authStatus, user, error: authError, setAuthenticated, signOut, retry } = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const resolvedPage = pathToPage(location.pathname)
+  const page: Page = resolvedPage === 'not_found' ? 'overview' : resolvedPage
+  const setPage = (next: Page) => {
+    navigate(PAGE_PATHS[next])
+  }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [health, setHealth] = useState<HealthResponse | null>(null)
   const [sources, setSources] = useState<Source[]>([])
@@ -114,9 +137,7 @@ export default function App() {
   }
 
   const handleSignOut = () => {
-    void api.logout().catch(() => undefined)
-    setStoredToken(null)
-    setUser(null)
+    signOut()
     setSources([])
     setCollections([])
     setActiveSource(null)
@@ -126,30 +147,6 @@ export default function App() {
     setPage('overview')
     setGlobalError(null)
   }
-
-  useEffect(() => {
-    setUnauthorizedHandler(() => {
-      handleSignOut()
-      setToast({ message: 'Session expired. Please sign in again.', type: 'info' })
-    })
-    return () => setUnauthorizedHandler(null)
-  }, [])
-
-  // Verify existing session (Bearer token OR shared HttpOnly cookie) on startup
-  useEffect(() => {
-    const restoreSession = async () => {
-      try {
-        const me = await api.me()
-        setUser(me)
-      } catch {
-        setStoredToken(null)
-        setUser(null)
-      } finally {
-        setAuthChecking(false)
-      }
-    }
-    void restoreSession()
-  }, [])
 
   useEffect(() => {
     if (user) {
@@ -174,7 +171,7 @@ export default function App() {
 
   const openSourceDetail = async (id: number) => {
     setCmdOpen(false)
-    setPage('detail')
+    navigate(`/library/${id}`)
     setDetailError(null)
     setSummary(null)
     setSourceChat([])
@@ -397,7 +394,7 @@ export default function App() {
     return list
   }, [sources, libQuery, libStatus, libSort])
 
-  if (authChecking) {
+  if (authStatus === 'INITIALIZING' || authStatus === 'REFRESHING') {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6F6F2] text-[#171717]">
         <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#171717] bg-[#171717] text-base font-extrabold text-[#D7FF75] shadow-[2.5px_2.5px_0px_#6755E8]">
@@ -405,8 +402,26 @@ export default function App() {
         </div>
         <div className="mt-4 flex items-center gap-2 text-xs font-medium text-[#777777]">
           <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6755E8]" />
-          Verifying session…
+          {authStatus === 'REFRESHING' ? 'Refreshing session…' : 'Verifying session…'}
         </div>
+      </div>
+    )
+  }
+
+  if (authStatus === 'ERROR' && !user) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F6F6F2] px-4 text-center text-[#171717]">
+        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#171717] bg-[#171717] text-base font-extrabold text-[#D7FF75]">
+          W
+        </div>
+        <p className="font-display mt-4 text-base font-bold">Unable to verify session</p>
+        <p className="mt-1 max-w-xs text-xs text-[#777777]">{authError}</p>
+        <button
+          onClick={retry}
+          className="mt-4 rounded-xl border border-[#171717] bg-[#6755E8] px-4 py-2 text-xs font-semibold text-white shadow-brutal-sm"
+        >
+          Retry
+        </button>
       </div>
     )
   }
@@ -416,7 +431,7 @@ export default function App() {
       <>
         <AuthPage
           onAuthenticated={(authenticatedUser) => {
-            setUser(authenticatedUser)
+            setAuthenticated(authenticatedUser)
             setPage('overview')
             showToast(`Welcome, ${authenticatedUser.full_name || authenticatedUser.email}`)
           }}
@@ -464,7 +479,11 @@ export default function App() {
             </div>
           )}
 
-          {page === 'overview' && (
+          {resolvedPage === 'not_found' && (
+            <NotFoundPage onGoHome={() => navigate('/overview')} />
+          )}
+
+          {resolvedPage !== 'not_found' && page === 'overview' && (
             <OverviewPage
               heroQuestion={heroQuestion}
               onHeroQuestionChange={setHeroQuestion}

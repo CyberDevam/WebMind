@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.source import Source
+from app.models.user import User
 from app.routers.ai import _handle_ai_error
 from app.routers.ingestion import _map_embedding_error
 from app.routers.sources import _safe_get_db
@@ -11,7 +14,10 @@ from app.schemas.rag import (
     RAGSearchResponse,
     RetrievalResult,
 )
-from app.services.ai import AIProviderError, AIService, get_ai_service
+from app.services.ai import AIProviderError, AIService
+from app.services.ai.user_ai_service import get_user_ai_service
+from app.services.rate_limit import check_ai_rate_limit
+from app.services.auth import require_user
 from app.services.embeddings import EmbeddingError, EmbeddingService, get_embedding_service
 from app.services.rag import RAGService
 from app.services.retrieval import RetrievalService
@@ -19,20 +25,35 @@ from app.services.retrieval import RetrievalService
 router = APIRouter(prefix="/api/v1/rag", tags=["rag"])
 
 
-@router.post("/search", response_model=RAGSearchResponse)
+def _resolve_owned_source_ids(
+    db: Session, user_id: int, requested_ids: list[int] | None
+) -> list[int]:
+    owned_rows = db.execute(select(Source.id).where(Source.user_id == user_id)).scalars().all()
+    owned = set(owned_rows)
+    if requested_ids is not None:
+        return [sid for sid in requested_ids if sid in owned]
+    return list(owned)
+
+
+@router.post("/search", response_model=RAGSearchResponse, dependencies=[Depends(check_ai_rate_limit)])
 def semantic_search(
     payload: RAGSearchRequest,
     db: Session = Depends(_safe_get_db),
     embedding_service: EmbeddingService = Depends(get_embedding_service),
+    current_user: User = Depends(require_user),
 ) -> RAGSearchResponse:
-    """Return top-k semantically similar chunks across saved sources."""
+    """Return top-k semantically similar chunks across the authenticated user's sources."""
+    allowed_ids = _resolve_owned_source_ids(db, current_user.id, payload.source_ids)
+    if not allowed_ids:
+        return RAGSearchResponse(query=payload.query.strip(), results=[])
+
     retrieval = RetrievalService(embedding_service)
     try:
         chunks = retrieval.search(
             db,
             payload.query,
             top_k=payload.top_k,
-            source_ids=payload.source_ids,
+            source_ids=allowed_ids,
             min_score=payload.min_score,
         )
     except ValueError as exc:
@@ -62,21 +83,32 @@ def semantic_search(
     )
 
 
-@router.post("/ask", response_model=RAGAskResponse)
+@router.post("/ask", response_model=RAGAskResponse, dependencies=[Depends(check_ai_rate_limit)])
 def rag_ask(
     payload: RAGAskRequest,
     db: Session = Depends(_safe_get_db),
     embedding_service: EmbeddingService = Depends(get_embedding_service),
-    ai_service: AIService = Depends(get_ai_service),
+    ai_service: AIService = Depends(get_user_ai_service),
+    current_user: User = Depends(require_user),
 ) -> RAGAskResponse:
-    """Answer a question across all saved knowledge with source citations."""
+    """Answer a question across the authenticated user's saved knowledge with citations."""
+    allowed_ids = _resolve_owned_source_ids(db, current_user.id, payload.source_ids)
+    if not allowed_ids:
+        return RAGAskResponse(
+            question=payload.question.strip(),
+            answer="I couldn't find any saved sources in your library to answer that question.",
+            citations=[],
+            retrieved_chunks=0,
+            grounded=False,
+        )
+
     service = RAGService(RetrievalService(embedding_service), ai_service)
     try:
         result = service.ask(
             db,
             payload.question,
             top_k=payload.top_k,
-            source_ids=payload.source_ids,
+            source_ids=allowed_ids,
             min_score=payload.min_score,
         )
     except ValueError as exc:

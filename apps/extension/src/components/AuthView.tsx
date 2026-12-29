@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2 } from 'lucide-react'
-import { loginUser, registerUser, setStoredToken } from '../services/api'
+import { loginUser, registerUser, setSessionMeta, setStoredToken } from '../services/api'
 import type { AuthUser } from '../types'
 
 interface AuthViewProps {
@@ -58,6 +58,10 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
           : await loginUser({ email: trimmedEmail, password })
 
       await setStoredToken(res.access_token)
+      await setSessionMeta({
+        user: res.user,
+        expiresAt: Date.now() + 86400 * 1000,
+      })
       onAuthenticated(res.user)
     } catch (err) {
       setError(

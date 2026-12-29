@@ -26,4 +26,5 @@ class UserResponse(BaseModel):
 class AuthTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    expires_in: int = 86400
     user: UserResponse

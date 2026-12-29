@@ -4,7 +4,9 @@ from sqlalchemy.orm import Session
 
 from app.models.document_chunk import DocumentChunk
 from app.models.source import Source
+from app.models.user import User
 from app.routers.sources import _safe_get_db
+from app.services.auth import require_user
 from app.schemas.ingestion import IngestionResponse, IngestionStatusResponse
 from app.services.embeddings import (
     EmbeddingConfigError,
@@ -19,8 +21,10 @@ from app.services.ingestion import ingest_source
 router = APIRouter(prefix="/api/v1/ingestion", tags=["ingestion"])
 
 
-def _get_source_or_404(source_id: int, db: Session) -> Source:
-    source = db.execute(select(Source).where(Source.id == source_id)).scalar_one_or_none()
+def _get_source_or_404(source_id: int, user_id: int, db: Session) -> Source:
+    source = db.execute(
+        select(Source).where(Source.id == source_id, Source.user_id == user_id)
+    ).scalar_one_or_none()
     if source is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -45,9 +49,10 @@ def run_ingestion(
     force: bool = Query(default=False, description="Force reprocessing even if unchanged."),
     db: Session = Depends(_safe_get_db),
     embedding_service: EmbeddingService = Depends(get_embedding_service),
+    current_user: User = Depends(require_user),
 ) -> IngestionResponse:
     """Clean, chunk, embed, and store vectors for a saved source."""
-    source = _get_source_or_404(source_id, db)
+    source = _get_source_or_404(source_id, current_user.id, db)
     try:
         result = ingest_source(db, source, embedding_service, force=force)
     except ValueError as exc:
@@ -61,9 +66,10 @@ def run_ingestion(
 def get_ingestion_status(
     source_id: int,
     db: Session = Depends(_safe_get_db),
+    current_user: User = Depends(require_user),
 ) -> IngestionStatusResponse:
     """Return ingestion status and chunk count for a saved source."""
-    source = _get_source_or_404(source_id, db)
+    source = _get_source_or_404(source_id, current_user.id, db)
     stored_chunks = db.execute(
         select(func.count(DocumentChunk.id)).where(DocumentChunk.source_id == source.id)
     ).scalar_one()

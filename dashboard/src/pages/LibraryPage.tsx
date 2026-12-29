@@ -83,7 +83,7 @@ export function LibraryPage({
         <select
           value={status}
           onChange={(e) => onStatusChange(e.target.value)}
-          className="rounded-xl border border-[#E4E4DE] bg-white px-3.5 py-2.5 text-xs font-medium text-[#171717] focus:border-[#6755E8] focus:outline-none"
+          className="rounded-xl border border-[#E4E4DE] bg-white px-3.5 py-2.5 pr-8 text-xs font-medium text-[#171717] focus:border-[#6755E8] focus:outline-none"
         >
           <option value="all">All statuses</option>
           <option value="completed">Indexed</option>
@@ -94,7 +94,7 @@ export function LibraryPage({
         <select
           value={sort}
           onChange={(e) => onSortChange(e.target.value as 'newest' | 'oldest')}
-          className="rounded-xl border border-[#E4E4DE] bg-white px-3.5 py-2.5 text-xs font-medium text-[#171717] focus:border-[#6755E8] focus:outline-none"
+          className="rounded-xl border border-[#E4E4DE] bg-white px-3.5 py-2.5 pr-8 text-xs font-medium text-[#171717] focus:border-[#6755E8] focus:outline-none"
         >
           <option value="newest">Newest first</option>
           <option value="oldest">Oldest first</option>

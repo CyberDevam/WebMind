@@ -10,9 +10,27 @@ interface ProfileMenuProps {
 export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
   const [open, setOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const closeTimerRef = useRef<number | null>(null)
 
   const displayName = user.full_name?.trim() || user.email.split('@')[0]
   const initial = displayName.charAt(0).toUpperCase()
+
+  const cancelClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+  }
+
+  const handleMouseEnter = () => {
+    cancelClose()
+    setOpen(true)
+  }
+
+  const handleMouseLeave = () => {
+    cancelClose()
+    closeTimerRef.current = window.setTimeout(() => setOpen(false), 150)
+  }
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
@@ -26,6 +44,7 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
     document.addEventListener('mousedown', onClickOutside)
     document.addEventListener('keydown', onKeyDown)
     return () => {
+      cancelClose()
       document.removeEventListener('mousedown', onClickOutside)
       document.removeEventListener('keydown', onKeyDown)
     }
@@ -35,8 +54,8 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
     <div
       ref={containerRef}
       className="relative"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <button
         type="button"
@@ -52,41 +71,40 @@ export function ProfileMenu({ user, onSignOut }: ProfileMenuProps) {
       </button>
 
       {open && (
-        <div
-          role="menu"
-          className="absolute right-0 top-full z-40 mt-2 w-64 rounded-2xl border border-[#171717] bg-white p-4 shadow-brutal-sm"
-        >
-          <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#777777]">
-            WebMind Account
-          </p>
+        <div role="menu" className="absolute right-0 top-full z-40 pt-2">
+          <div className="w-64 rounded-2xl border border-[#171717] bg-white p-4 shadow-brutal-sm">
+            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-[#777777]">
+              WebMind Account
+            </p>
 
-          <div className="mt-3 flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#171717] bg-[#171717] text-sm font-bold text-[#D7FF75]">
-              {initial}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[#171717]">{displayName}</p>
-              <p className="truncate text-[11px] text-[#777777]">{user.email}</p>
+            <div className="mt-3 flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#171717] bg-[#171717] text-sm font-bold text-[#D7FF75]">
+                {initial}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-[#171717]">{displayName}</p>
+                <p className="truncate text-[11px] text-[#777777]">{user.email}</p>
+              </div>
             </div>
-          </div>
 
-          <div className="mt-3 flex items-center gap-1.5 border-y border-[#EFEFE8] py-2 text-[11px] font-medium text-[#171717]">
-            <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-            Authenticated
-          </div>
+            <div className="mt-3 flex items-center gap-1.5 border-y border-[#EFEFE8] py-2 text-[11px] font-medium text-[#171717]">
+              <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+              Authenticated
+            </div>
 
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false)
-              onSignOut()
-            }}
-            className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E4E4DE] bg-[#F6F6F2] px-3 py-2 text-xs font-semibold text-[#171717] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Sign Out
-          </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false)
+                onSignOut()
+              }}
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#E4E4DE] bg-[#F6F6F2] px-3 py-2 text-xs font-semibold text-[#171717] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+              Sign Out
+            </button>
+          </div>
         </div>
       )}
     </div>

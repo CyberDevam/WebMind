@@ -1,14 +1,20 @@
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+import logging
+import time
+import uuid
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
+logger = logging.getLogger("webmind.api")
+
 from app.config import get_settings
 from app.database import Base, check_database_connection, get_engine
-from app.models import Collection, DocumentChunk, Source, User  # noqa: F401
+from app.models import AIProviderConfig, Collection, DocumentChunk, Source, User  # noqa: F401
 from app.routers.ai import router as ai_router
+from app.routers.ai_providers import router as ai_providers_router
 from app.routers.auth import router as auth_router
 from app.routers.collections import router as collections_router
 from app.routers.ingestion import router as ingestion_router
@@ -53,6 +59,30 @@ async def lifespan(_: FastAPI):
                     conn.execute(
                         text(
                             """
+                            ALTER TABLE IF EXISTS users
+                              ADD COLUMN IF NOT EXISTS ai_selection_mode VARCHAR(32) NOT NULL DEFAULT 'manual'
+                            """
+                        )
+                    )
+                    conn.execute(
+                        text(
+                            """
+                            CREATE INDEX IF NOT EXISTS idx_sources_user_created
+                              ON sources (user_id, created_at DESC)
+                            """
+                        )
+                    )
+                    conn.execute(
+                        text(
+                            """
+                            CREATE INDEX IF NOT EXISTS idx_collections_user_created
+                              ON collections (user_id, created_at DESC)
+                            """
+                        )
+                    )
+                    conn.execute(
+                        text(
+                            """
                             DO $$
                             BEGIN
                               IF EXISTS (
@@ -91,10 +121,31 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.middleware("http")
+async def request_observability_middleware(request: Request, call_next):
+    """Attach X-Request-ID and X-Response-Time-Ms without logging sensitive headers/bodies."""
+    request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:12]
+    start = time.monotonic()
+    response = await call_next(request)
+    elapsed_ms = round((time.monotonic() - start) * 1000, 1)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Response-Time-Ms"] = str(elapsed_ms)
+    logger.info(
+        "req_id=%s method=%s path=%s status=%d latency_ms=%s",
+        request_id,
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
+
 app.include_router(auth_router)
 app.include_router(sources_router)
 app.include_router(collections_router)
 app.include_router(ai_router)
+app.include_router(ai_providers_router)
 app.include_router(ingestion_router)
 app.include_router(rag_router)
 
@@ -106,6 +157,12 @@ def root() -> dict[str, str]:
         "status": "running",
         "health": "/api/health",
     }
+
+
+@app.get("/api/live")
+def liveness_check() -> dict[str, str]:
+    """Lightweight liveness probe (does not hit the database)."""
+    return {"status": "alive", "service": settings.app_name}
 
 
 @app.get("/api/health")

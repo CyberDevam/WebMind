@@ -1,4 +1,6 @@
 import type {
+  AIProviderConfig,
+  AIProviderTestResult,
   AuthTokenResponse,
   AuthUser,
   Collection,
@@ -99,6 +101,8 @@ export const api = {
       true,
     ),
 
+  refresh: () => request<AuthTokenResponse>('/api/v1/auth/refresh', { method: 'POST' }, true),
+
   logout: () => request<void>('/api/v1/auth/logout', { method: 'POST' }, true),
 
   me: () => request<AuthUser>('/api/v1/auth/me', undefined, true),
@@ -151,6 +155,34 @@ export const api = {
     request<CollectionDetail>(`/api/v1/collections/${collectionId}/sources/${sourceId}`, {
       method: 'DELETE',
     }),
+
+  // BYOK AI Providers
+  getAISelectionMode: () =>
+    request<{ mode: 'manual' | 'failover' | 'random' }>('/api/v1/ai-providers/mode'),
+  setAISelectionMode: (mode: 'manual' | 'failover' | 'random') =>
+    request<{ mode: 'manual' | 'failover' | 'random' }>('/api/v1/ai-providers/mode', {
+      method: 'PATCH',
+      body: JSON.stringify({ mode }),
+    }),
+  listAIProviders: () => request<AIProviderConfig[]>('/api/v1/ai-providers'),
+  createAIProvider: (payload: {
+    provider: 'gemini' | 'groq' | 'openrouter' | 'custom'
+    label: string
+    model: string
+    api_key: string
+    base_url?: string | null
+    is_active?: boolean
+  }) =>
+    request<AIProviderConfig>('/api/v1/ai-providers', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  activateAIProvider: (id: number) =>
+    request<AIProviderConfig>(`/api/v1/ai-providers/${id}/activate`, { method: 'POST' }),
+  testAIProvider: (id: number) =>
+    request<AIProviderTestResult>(`/api/v1/ai-providers/${id}/test`, { method: 'POST' }),
+  deleteAIProvider: (id: number) =>
+    request<void>(`/api/v1/ai-providers/${id}`, { method: 'DELETE' }),
 
   ragSearch: (query: string, top_k = 8) =>
     request<{ query: string; results: RetrievalResult[] }>('/api/v1/rag/search', {

@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     openrouter_timeout_seconds: float = 30.0
 
     # Embeddings & Chunking (Day 4)
-    embedding_provider: str = "gemini"  # "gemini" or "local" (no API key)
+    embedding_provider: str = "local"  # default local open-source model (no API key required)
     embedding_model: str = "gemini-embedding-001"
     local_embedding_model: str = "BAAI/bge-base-en-v1.5"
     embedding_dimensions: int = 768

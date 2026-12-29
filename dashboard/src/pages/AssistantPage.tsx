@@ -1,4 +1,5 @@
 import { ArrowUpRight, BookOpen, CornerDownLeft, Loader2, Sparkles, Trash2 } from 'lucide-react'
+import { RichText } from '../components/RichText'
 import { Button, ErrorBanner } from '../components/ui'
 import type { ChatMessage } from '../types'
 
@@ -137,7 +138,11 @@ export function AssistantPage({
                       : 'border border-[#E4E4DE] bg-white text-[#171717]'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {msg.role === 'assistant' ? (
+                    <RichText text={msg.content} />
+                  ) : (
+                    <p className="whitespace-pre-wrap">{msg.content}</p>
+                  )}
 
                   {msg.citations && msg.citations.length > 0 && (
                     <div className="mt-4 border-t border-[#EFEFE8] pt-3">

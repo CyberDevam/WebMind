@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowUpRight, RefreshCw, Send, Sparkles, Trash2 } from 'lucide-react'
+import { RichText } from '../components/RichText'
 import { Button, ErrorBanner, StatusBadge } from '../components/ui'
 import type { ChatMessage, Source, SummaryResult } from '../types'
 import { formatShortDate, getDomain } from '../utils/format'
@@ -219,7 +220,11 @@ export function SourceDetailPage({
                           : 'mr-4 border border-[#E4E4DE] bg-[#F6F6F2] text-[#171717]'
                       }`}
                     >
-                      <p className="whitespace-pre-wrap">{m.content}</p>
+                      {m.role === 'assistant' ? (
+                        <RichText text={m.content} />
+                      ) : (
+                        <p className="whitespace-pre-wrap">{m.content}</p>
+                      )}
                     </div>
                   ))
                 )}

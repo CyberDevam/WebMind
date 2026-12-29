@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { AuthView } from './components/AuthView'
 import { ProfileMenu } from './components/ProfileMenu'
+import { RichText } from './components/RichText'
 import {
   chatWithSource,
   explainSelectedText,
@@ -712,7 +713,11 @@ export default function App() {
                             : 'mr-2 border border-[#33333B] bg-[#111113]/90 text-[#E4E4E7]'
                         }`}
                       >
-                        <p className="whitespace-pre-wrap">{msg.content}</p>
+                        {msg.role === 'assistant' ? (
+                          <RichText text={msg.content} />
+                        ) : (
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        )}
                         {msg.role === 'assistant' && msg.grounded === false && (
                           <p className="mt-1 text-[10px] text-amber-300">
                             Not directly covered by this page.

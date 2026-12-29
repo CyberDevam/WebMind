@@ -77,29 +77,41 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
   }
 
   return (
-    <div className="flex min-h-screen w-full flex-col justify-center overflow-x-hidden bg-[#111113] px-4 py-8 text-[#F5F5F2]">
+    <div className="relative flex min-h-screen w-full flex-col justify-center overflow-hidden bg-[#0D0D10] px-4 py-8 text-[#F5F5F2]">
+      {/* Subtle violet ambient glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-[22%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full opacity-90 blur-3xl"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(121,101,245,0.28) 0%, rgba(121,101,245,0.06) 50%, transparent 75%)',
+        }}
+      />
+
       {/* Brand */}
-      <div className="mb-6 flex flex-col items-center text-center">
-        <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[#33333B] bg-[#1B1B20] text-lg font-extrabold text-[#D7FF75] shadow-[2px_2px_0px_#7965F5]">
+      <div className="relative mb-6 flex flex-col items-center text-center">
+        <div className="mb-3.5 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#7965F5]/55 bg-[#1B1B22] text-lg font-extrabold text-[#D7FF75] shadow-[0_0_28px_rgba(121,101,245,0.38)]">
           W
         </div>
         <h1 className="font-display text-lg font-extrabold tracking-[0.06em] text-[#F5F5F2]">
           WEBMIND
         </h1>
-        <p className="mt-0.5 text-[11px] text-[#A2A2AA]">Your Personal Intelligence Layer.</p>
-        <p className="font-display mt-3 text-xl font-bold tracking-tight text-[#F5F5F2]">
+        <p className="mt-1 text-[11px] text-[#A2A2AA]">Your Personal Intelligence Layer.</p>
+        <p className="font-display mt-3 text-[21px] font-bold tracking-tight text-[#F5F5F2]">
           Your knowledge starts here.
         </p>
       </div>
 
       {/* Auth Card */}
-      <div className="rounded-2xl border border-[#33333B] bg-[#1B1B20]/90 p-4 backdrop-blur-md">
-        <div className="mb-4 grid grid-cols-2 rounded-xl border border-[#33333B] bg-[#111113] p-1">
+      <div className="relative rounded-2xl border border-[#2D2D38] bg-[#16161B]/90 p-4 shadow-[0_14px_40px_rgba(0,0,0,0.45)] backdrop-blur-md">
+        <div className="mb-4 grid grid-cols-2 rounded-xl border border-[#2D2D38] bg-[#0F0F13] p-1">
           <button
             type="button"
             onClick={() => switchMode('login')}
-            className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${
-              mode === 'login' ? 'bg-[#7965F5] text-white' : 'text-[#A2A2AA] hover:text-[#F5F5F2]'
+            className={`rounded-lg py-2 text-[11px] font-semibold transition ${
+              mode === 'login'
+                ? 'bg-[#7965F5] text-white shadow-[0_0_16px_rgba(121,101,245,0.45)]'
+                : 'text-[#A2A2AA] hover:text-[#F5F5F2]'
             }`}
           >
             Sign In
@@ -107,9 +119,9 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
           <button
             type="button"
             onClick={() => switchMode('register')}
-            className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${
+            className={`rounded-lg py-2 text-[11px] font-semibold transition ${
               mode === 'register'
-                ? 'bg-[#7965F5] text-white'
+                ? 'bg-[#7965F5] text-white shadow-[0_0_16px_rgba(121,101,245,0.45)]'
                 : 'text-[#A2A2AA] hover:text-[#F5F5F2]'
             }`}
           >
@@ -192,7 +204,7 @@ export function AuthView({ onAuthenticated }: AuthViewProps) {
           <button
             type="submit"
             disabled={loading}
-            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#111113] bg-[#7965F5] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[2px_2px_0px_#D7FF75] transition hover:bg-[#6A55E8] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
+            className="mt-1 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#7965F5] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_0_24px_rgba(121,101,245,0.45)] transition hover:bg-[#6A55E8] disabled:opacity-60"
           >
             {loading ? (
               <>

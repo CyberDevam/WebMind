@@ -418,9 +418,9 @@ export default function App() {
         {page && (
           <>
             {/* Editorial Page Context Card */}
-            <section className="rounded-xl border border-[#33333B] bg-[#1B1B20] p-3.5">
+            <section className="rounded-2xl border border-[#2D2D38] bg-[#16161B] p-3.5 shadow-[0_6px_20px_rgba(0,0,0,0.3)]">
               <div className="flex items-center justify-between gap-2">
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-1.5 rounded-full border border-[#7965F5]/30 bg-[#7965F5]/15 px-2.5 py-0.5">
                   {favicon ? (
                     <img
                       src={favicon}
@@ -429,13 +429,13 @@ export default function App() {
                       onError={() => setFaviconError(true)}
                     />
                   ) : (
-                    <Globe className="h-3.5 w-3.5 shrink-0 text-[#7965F5]" />
+                    <Globe className="h-3 w-3 shrink-0 text-[#B8ADFF]" />
                   )}
-                  <span className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-[#7965F5]">
+                  <span className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-[#B8ADFF]">
                     {getDomain(page.url)}
                   </span>
                 </div>
-                <span className="shrink-0 text-[10px] text-[#A2A2AA]">
+                <span className="shrink-0 rounded-md border border-[#2D2D38] bg-[#0F0F13] px-2 py-0.5 font-mono text-[10px] text-[#A2A2AA]">
                   {page.content.length.toLocaleString()} chars
                 </span>
               </div>
@@ -483,7 +483,7 @@ export default function App() {
                 <button
                   onClick={() => void handleSave('webpage')}
                   disabled={savingMode !== null}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#111113] bg-[#7965F5] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[2px_2px_0px_#D7FF75] transition hover:bg-[#6A55E8] active:translate-x-[1px] active:translate-y-[1px] active:shadow-none disabled:opacity-60"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#7965F5] px-3.5 py-2.5 text-xs font-semibold text-white shadow-[0_2px_0_#D7FF75,0_8px_22px_rgba(121,101,245,0.32)] transition hover:bg-[#6A55E8] disabled:opacity-60"
                 >
                   {savingMode === 'webpage' ? (
                     <>
@@ -673,7 +673,7 @@ export default function App() {
             <section className="rounded-xl border border-[#33333B] bg-[#1B1B20]/75 p-3.5 backdrop-blur-md">
               <div className="flex items-center justify-between gap-2 border-b border-[#33333B] pb-2.5">
                 <div className="flex items-center gap-2">
-                  <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#7965F5]/20 text-[#C7BFFF]">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#7965F5] text-white shadow-[0_0_16px_rgba(121,101,245,0.45)]">
                     <Sparkles className="h-3.5 w-3.5" />
                   </div>
                   <div className="leading-tight">
